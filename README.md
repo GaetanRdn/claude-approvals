@@ -8,6 +8,10 @@ Deux fichiers à copier à la racine de ton repo :
 - `.claude/approvals.yml` : qui doit approuver quoi, et où Claude a le droit d'approuver.
 - `REVIEW.md` : ce que « Important » veut dire chez toi, pour Code Review.
 
+> Construit à partir de la doc officielle de Claude Approvals, pas encore éprouvé sur un repo en
+> production. Si Approvals refuse le fichier chez toi, ou si une règle ne fait pas ce qu'elle annonce,
+> [ouvre une issue](https://github.com/GaetanRdn/claude-approvals/issues).
+
 **Combien vous êtes ?** La politique principale demande deux relecteurs qui ne sont pas l'auteur sur
 les chemins sensibles : il faut au moins 3 personnes avec droit d'écriture, sinon ces PR restent
 bloquées. À deux, prends `variantes/petite-equipe/.claude/approvals.yml` : un relecteur non auteur
