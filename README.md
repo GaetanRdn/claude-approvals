@@ -8,6 +8,11 @@ Deux fichiers à copier à la racine de ton repo :
 - `.claude/approvals.yml` : qui doit approuver quoi, et où Claude a le droit d'approuver.
 - `REVIEW.md` : ce que « Important » veut dire chez toi, pour Code Review.
 
+**Combien vous êtes ?** La politique principale demande deux relecteurs qui ne sont pas l'auteur sur
+les chemins sensibles : il faut au moins 3 personnes avec droit d'écriture, sinon ces PR restent
+bloquées. À deux, prends `variantes/petite-equipe/.claude/approvals.yml` : un relecteur non auteur
+partout, et la review de Claude sur chaque PR.
+
 ## Les niveaux de risque
 
 | Niveau | Chemins | Qui approuve |
@@ -16,6 +21,10 @@ Deux fichiers à copier à la racine de ton repo :
 | Sensible | auth, interceptors, guards, routes, `app.config*.ts`, `environments/`, `angular.json`, `package.json`, lockfile, config ESLint / Vite / TS, et sur Nx `project.json` / `nx.json` | 2 humains, jamais l'auteur. Claude commente. |
 | Par défaut | tout le reste | 1 humain qui n'est pas l'auteur. |
 | Bas risque | `*.spec.ts`, `*.stories.ts`, `docs/` | Claude approuve si sa review passe et si le diff fait 300 lignes ou moins. Sinon 1 humain. |
+
+Les montées de version ouvertes par Dependabot ou Renovate ne demandent qu'un relecteur sur les
+fichiers de dépendances. Si un humain pousse un commit sur la PR, la condition tombe et la règle
+redemande deux personnes.
 
 Un fichier qui matche plusieurs règles prend la plus stricte : une PR qui touche un test et un
 interceptor suit la règle de l'interceptor.
@@ -32,6 +41,36 @@ simplement rien : tu peux les garder ou les retirer.
 3. **Pour appliquer**, supprime la ligne `mode: observe`, puis rends le check « Claude Approvals »
    **obligatoire** dans les règles de branche GitHub. Sans ça, il ne bloque rien.
 4. **Garde ta CI en check obligatoire à part** : une condition de politique ne lit pas les résultats de CI.
+
+## Passer de l'observation à l'application
+
+En observation, chaque PR reçoit un check dont le titre commence par **(observe mode)** : c'est ce
+que la politique aurait décidé. Laisse tourner le temps d'avoir des PR de chaque niveau, puis passe
+en revue :
+
+1. **Ce qui serait parti sans autre humain que l'auteur.** Ouvre chaque PR que la politique aurait
+   laissée passer avec l'auteur seul. Toutes doivent être du bas risque. Une seule PR de template,
+   de composant ou de service dans le lot, et tes chemins sont mal découpés.
+2. **Ce qui aurait attendu deux relecteurs.** Si ça arrive tous les jours, ton niveau « Sensible »
+   est trop large, et l'équipe finira par contourner la règle. Resserre les chemins plutôt que de
+   baisser le nombre de relecteurs.
+3. **Les fichiers que rien ne couvre.** Un titre qui commence par **No rule applies to**, ou un
+   check neutre, veut dire qu'un fichier a échappé à la politique. Corrige les chemins.
+4. **L'écart avec tes relecteurs.** La doc le dit : on applique quand les titres du check
+   correspondent à ce que tes relecteurs ont réellement décidé. Une PR où un humain a demandé des
+   changements alors que la politique l'aurait approuvée, c'est une règle à revoir.
+5. **Le coût.** L'observation est facturée (reviews et classifiers). Regarde la consommation avant
+   d'appliquer.
+
+Ensuite, dans cet ordre : supprime `mode: observe`, rends le check « Claude Approvals » obligatoire,
+garde ta CI obligatoire à part, et relance l'évaluation des PR ouvertes avec `@claude approvals rerun`.
+Le détail est dans [Set up Claude Approvals](https://code.claude.com/docs/en/approvals-setup).
+
+## Vérifier que le fichier est accepté
+
+Ouvre une PR qui ajoute `.claude/approvals.yml`. Claude commente qu'il a trouvé le fichier valide,
+ou un check **This change breaks a policy file** liste ce qui est refusé. Merge seulement après ce
+commentaire.
 
 ## Les pièges que ce modèle évite
 

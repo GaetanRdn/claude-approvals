@@ -32,8 +32,11 @@ rules:
 
   # Niveau 0 : bas risque. Claude peut approuver, mais seulement si sa
   # propre review passe. `claude: approves` seul ne lance aucune review.
+  # Dans l'override, `seats: 1` est volontaire : l'auteur suffit, Claude
+  # approuve, aucun autre humain n'est demandé sur ces fichiers-là.
   - purpose: "Tests, stories et docs : Claude approuve si sa review passe, sinon un humain."
     paths: ["**/*.spec.ts", "**/*.stories.ts", "docs/**"]
+    nested: inherit
     verdict: { claude: comments, seats: ["@un_relecteur"] }
     override:
       - if: "claude/code_review = pass AND pr/diff_lines <= 300"
@@ -55,6 +58,9 @@ rules:
     verdict: { claude: comments, seats: ["@deux_relecteurs"] }
     advisory: [claude/code_review]
 
+  # Une montée de version ouverte par Dependabot ou Renovate passe à un
+  # seul relecteur. `ALL` : dès qu'un humain pousse sur la PR, la
+  # condition tombe et la règle redemande deux personnes.
   - purpose: "Build, dépendances et frontières Nx : deux humains, Claude ne valide jamais."
     paths:
       - "**/project.json"
@@ -69,6 +75,9 @@ rules:
       - "**/vite.config.*"
     nested: inherit
     verdict: { claude: comments, seats: ["@deux_relecteurs"] }
+    override:
+      - if: "ALL pr/authors = [bot:dependabot, bot:renovate]"
+        verdict: { claude: comments, seats: ["@un_relecteur"] }
     advisory: [claude/code_review]
 
   # Niveau 3 : ce qui décide comment les autres PR sont relues.
