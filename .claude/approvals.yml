@@ -1,0 +1,88 @@
+# .claude/approvals.yml
+# Modèle de politique Claude Approvals pour un projet Angular, avec ou sans Nx.
+# Schéma : https://code.claude.com/docs/en/approvals-policy
+#
+# Trois niveaux de risque. Quand un fichier matche plusieurs règles,
+# Approvals applique la plus stricte. Une PR qui touche un test ET un
+# interceptor suit donc la règle de l'interceptor.
+#
+# Démarre en observation : le check montre ce que la politique aurait
+# décidé, sans rien bloquer. Supprime la ligne `mode` pour appliquer.
+# Puis rends le check « Claude Approvals » obligatoire dans GitHub :
+# sans ça, il ne bloque rien, même appliqué.
+
+version: 1
+mode: observe
+
+locals:
+  # Une personne qui n'est pas l'auteur de la PR.
+  # Avec un simple `seats: 1`, l'auteur remplit le siège tout seul.
+  un_relecteur: { count: 1, from: [humans, "!pr/authors"] }
+  deux_relecteurs: { count: 2, from: [humans, "!pr/authors"] }
+
+rules:
+  # Niveau 1 : par défaut. Tout ce qui n'est pas classé ailleurs.
+  # Couvre tout le repo : un fichier couvert par aucune règle n'est
+  # demandé à personne.
+  - purpose: "Par défaut, un humain qui n'est pas l'auteur valide. Claude relit et commente."
+    paths: ["**", "!**/*.spec.ts", "!**/*.stories.ts", "!docs/**"]
+    nested: inherit
+    verdict: { claude: comments, seats: ["@un_relecteur"] }
+    advisory: [claude/code_review]
+
+  # Niveau 0 : bas risque. Claude peut approuver, mais seulement si sa
+  # propre review passe. `claude: approves` seul ne lance aucune review.
+  - purpose: "Tests, stories et docs : Claude approuve si sa review passe, sinon un humain."
+    paths: ["**/*.spec.ts", "**/*.stories.ts", "docs/**"]
+    verdict: { claude: comments, seats: ["@un_relecteur"] }
+    override:
+      - if: "claude/code_review = pass AND pr/diff_lines <= 300"
+        verdict: { claude: approves, seats: 1 }
+
+  # Niveau 2 : chemins sensibles d'une app Angular / Nx.
+  - purpose: "Auth, interceptors, guards, routes, config applicative : deux humains, Claude ne valide jamais."
+    paths:
+      - "**/auth/**"
+      - "**/*.interceptor.ts"
+      - "**/*-interceptor.ts"
+      - "**/*.guard.ts"
+      - "**/*-guard.ts"
+      - "**/*.routes.ts"
+      - "**/app.config*.ts"
+      - "**/environments/**"
+      - "**/server.ts"
+    nested: inherit
+    verdict: { claude: comments, seats: ["@deux_relecteurs"] }
+    advisory: [claude/code_review]
+
+  - purpose: "Build, dépendances et frontières Nx : deux humains, Claude ne valide jamais."
+    paths:
+      - "**/project.json"
+      - "nx.json"
+      - "angular.json"
+      - "**/tsconfig*.json"
+      - "package.json"
+      - "**/package.json"
+      - "pnpm-lock.yaml"
+      - "**/eslint.config.*"
+      - "**/.eslintrc*"
+      - "**/vite.config.*"
+    nested: inherit
+    verdict: { claude: comments, seats: ["@deux_relecteurs"] }
+    advisory: [claude/code_review]
+
+  # Niveau 3 : ce qui décide comment les autres PR sont relues.
+  # REVIEW.md et ce fichier sont protégés par défaut. CLAUDE.md, AGENTS.md,
+  # .github et le reste de .claude ne le sont pas : on les écrit ici.
+  - purpose: "Règles de review, CI et instructions des agents : deux humains, jamais Claude."
+    paths:
+      - ".claude/**"
+      - "**/.claude/**"
+      - ".github/**"
+      - "REVIEW.md"
+      - "**/CLAUDE.md"
+      - "**/AGENTS.md"
+      - ".mcp.json"
+      - "**/CODEOWNERS"
+    nested: inherit
+    verdict: { claude: comments, seats: ["@deux_relecteurs"] }
